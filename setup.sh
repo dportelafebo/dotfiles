@@ -358,15 +358,8 @@ if confirm "Would you like to setup Tmux Plugin Manager and auto-install plugins
         fi
     fi
 
-    # Trigger automated Tmux plugin installation in the background
-    if [ -f ~/.tmux/plugins/tpm/bin/install_plugins ]; then
-        echo -e "${BOLD_BLUE}🔌 Auto-installing configured Tmux plugins...${NC}"
-        if ~/.tmux/plugins/tpm/bin/install_plugins &>/dev/null; then
-            log_success "Tmux plugins auto-installed successfully"
-        else
-            log_failed "Tmux plugins auto-installation"
-        fi
-    fi
+    # We will trigger the actual plugin installation later, after configurations are linked and SSH keys are active
+    SETUP_TMUX_PLUGINS=true
 else
     log_skipped "Tmux Plugin Manager setup"
 fi
@@ -458,7 +451,7 @@ if confirm "Would you like to symlink configurations now?" "Y"; then
         echo 'export PATH="$HOME/.local/bin:$PATH"' > ~/.zshenv
         log_success ".zshenv generated"
     else
-        log_skipped ".zshenv (already exists)"
+        log_skipped ".zshenv - already exists"
     fi
 else
     log_skipped "Symlinking configurations"
@@ -516,6 +509,19 @@ if [ -z "$(find ~/.ssh -type f -name "id_*" 2>/dev/null)" ]; then
     fi
 else
     echo -e "${BOLD_GREEN}✓ Existing SSH key(s) detected.${NC}\n"
+fi
+
+# --- 12.5. Tmux Plugin Auto-Installation ---
+if [ "$SETUP_TMUX_PLUGINS" = true ]; then
+    if [ -f ~/.tmux/plugins/tpm/bin/install_plugins ]; then
+        echo -e "${BOLD_BLUE}🔌 Auto-installing configured Tmux plugins...${NC}"
+        echo -e "Please ensure your SSH key is added to GitHub if you are installing private plugins."
+        if ~/.tmux/plugins/tpm/bin/install_plugins &>/dev/null; then
+            log_success "Tmux plugins auto-installed successfully"
+        else
+            log_failed "Tmux plugins auto-installation"
+        fi
+    fi
 fi
 
 # --- 13. Runtime Environments Init ---
