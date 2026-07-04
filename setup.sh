@@ -194,7 +194,7 @@ if command -v brew &> /dev/null; then
     echo -e "${BOLD_BLUE}🖥️ GUI Applications Installer${NC}"
     
     if command -v gum &> /dev/null; then
-        # Define Apps: cask_id|App Name|App File Name
+        # Define Apps: cask_id|App Name|App File Name(s)
         APPS=(
             "ghostty|Ghostty|Ghostty"
             "obsidian|Obsidian|Obsidian"
@@ -202,7 +202,7 @@ if command -v brew &> /dev/null; then
             "slack|Slack|Slack"
             "spotify|Spotify|Spotify"
             "zoom|Zoom|zoom.us"
-            "sf-symbols|SF Symbols|SF Symbols"
+            "sf-symbols|SF Symbols|SF Symbols,SF Symbols Beta"
             "raycast|Raycast|Raycast"
         )
         
@@ -215,8 +215,21 @@ if command -v brew &> /dev/null; then
             app_name=$(echo "$app" | cut -d'|' -f2)
             app_file=$(echo "$app" | cut -d'|' -f3)
             
-            # Check if installed
-            if [ -d "/Applications/${app_file}.app" ] || [ -d "$HOME/Applications/${app_file}.app" ]; then
+            # Check if installed via brew cask or directory check
+            is_installed=false
+            if brew list --cask 2>/dev/null | grep -q "^${cask_id}\$"; then
+                is_installed=true
+            else
+                IFS=',' read -ra FILES <<< "$app_file"
+                for file in "${FILES[@]}"; do
+                    if [ -d "/Applications/${file}.app" ] || [ -d "$HOME/Applications/${file}.app" ]; then
+                        is_installed=true
+                        break
+                    fi
+                done
+            fi
+
+            if [ "$is_installed" = true ]; then
                 GUI_OPTIONS+=("${app_name} (Installed)")
             else
                 GUI_OPTIONS+=("${app_name}")
