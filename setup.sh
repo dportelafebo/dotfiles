@@ -3,6 +3,9 @@
 # Exit immediately if a command exits with a non-zero status
 set -e
 
+# Change directory to the repository root where this script is located
+cd "$(dirname "$0")"
+
 echo "🚀 Starting setup on new machine..."
 
 # 1. Install Homebrew if not installed
@@ -67,7 +70,7 @@ echo "⚙️ Initializing development runtime environments..."
 if command -v fnm &> /dev/null; then
     eval "$(fnm env --use-on-cd)"
     fnm install --lts
-    fnm use --lts
+    fnm use lts-latest
 fi
 
 # UV (Python)
