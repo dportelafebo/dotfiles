@@ -22,6 +22,43 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 echo "📦 Installing Homebrew formulae and casks from Brewfile..."
 brew bundle install --file="./Brewfile"
 
+# 2.1 Install GUI Casks conditionally (if they are not already in /Applications)
+echo "🖥️ Checking and installing GUI casks..."
+
+install_cask_if_missing() {
+    local cask_id="$1"
+    local app_name="$2"
+    if [ -d "/Applications/${app_name}.app" ] || [ -d "$HOME/Applications/${app_name}.app" ]; then
+        echo "✓ ${app_name} is already installed."
+    else
+        echo "📥 Installing ${app_name} via Homebrew Cask..."
+        brew install --cask "$cask_id"
+    fi
+}
+
+install_cask_if_missing "ghostty" "Ghostty"
+install_cask_if_missing "obsidian" "Obsidian"
+install_cask_if_missing "raycast" "Raycast"
+install_cask_if_missing "google-chrome" "Google Chrome"
+install_cask_if_missing "slack" "Slack"
+install_cask_if_missing "spotify" "Spotify"
+
+# Zoom and SF Symbols have slightly different app folder names
+if [ -d "/Applications/zoom.us.app" ] || [ -d "$HOME/Applications/zoom.us.app" ]; then
+    echo "✓ Zoom is already installed."
+else
+    echo "📥 Installing Zoom via Homebrew Cask..."
+    brew install --cask "zoom"
+fi
+
+if [ -d "/Applications/SF Symbols.app" ] || [ -d "/Applications/SF Symbols Beta.app" ] || [ -d "$HOME/Applications/SF Symbols.app" ]; then
+    echo "✓ SF Symbols is already installed."
+else
+    echo "📥 Installing SF Symbols via Homebrew Cask..."
+    brew install --cask "sf-symbols"
+fi
+
+
 # 3. Create Zsh configuration directories and install plugins
 echo "🐚 Installing Zsh plugins..."
 mkdir -p ~/.zsh

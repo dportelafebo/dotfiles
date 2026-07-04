@@ -30,16 +30,6 @@ brew "zsh-autosuggestions"     # Shell auto-suggestions
 # Flutter Version Manager
 brew "fvm"                     # FVM for Flutter version management
 
-# Casks (GUI Applications & System Utilities)
-cask "ghostty"                  # Ghostty terminal emulator
-cask "obsidian"                 # Obsidian note-taking app
-cask "raycast"                  # Raycast launcher
-cask "google-chrome"            # Web browser
-cask "slack"                    # Collaboration chat app
-cask "spotify"                  # Spotify music player
-cask "zoom"                     # Zoom video conferencing
-
 # Typography & Icon Fonts
 cask "font-jetbrains-mono"
 cask "font-symbols-only-nerd-font"
-cask "sf-symbols"
