@@ -73,6 +73,7 @@ if xcode-select -p &>/dev/null; then
     echo -e "${BOLD_GREEN}✓ Xcode Command Line Tools are already installed.${NC}\n"
 else
     echo -e "${BOLD_YELLOW}⚠ Xcode Command Line Tools are missing.${NC}"
+    echo -e "These tools are required for developer utilities like Homebrew and Git."
     if confirm "Would you like to trigger the installation of Xcode Command Line Tools?" "Y"; then
         xcode-select --install
         echo -e "${BOLD_BLUE}🔔 A macOS dialog has opened. Please complete the installer and press [ENTER] to continue...${NC}"
@@ -86,6 +87,7 @@ fi
 # --- 5. Install / Setup Homebrew ---
 echo -e "${BOLD_BLUE}🍺 Checking Homebrew installation...${NC}"
 if ! command -v brew &> /dev/null; then
+    echo -e "Homebrew is a package manager for macOS, required for installing most of the dependencies in this setup."
     if confirm "Homebrew is missing. Would you like to install it now?" "Y"; then
         echo -e "${BOLD_BLUE}🍺 Installing Homebrew...${NC}"
         /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || true
@@ -110,6 +112,8 @@ fi
 
 # --- 6. Install Brewfile CLI Utilities ---
 if command -v brew &> /dev/null; then
+    echo -e "${BOLD_BLUE}📦 Brewfile CLI Utilities${NC}"
+    echo -e "This step installs essential command-line tools defined in your Brewfile (e.g., git, stow, fnm, uv, etc.)."
     if confirm "Would you like to install the suite of CLI utilities from the Brewfile?" "Y"; then
         echo -e "${BOLD_BLUE}📦 Running Homebrew bundle...${NC}"
         if brew bundle install --file="./Brewfile"; then
@@ -126,6 +130,16 @@ fi
 
 # --- 7. Interactive Cask (GUI App) Installer ---
 if command -v brew &> /dev/null; then
+    echo -e "${BOLD_BLUE}🖥️ GUI Applications Installer${NC}"
+    echo -e "The following applications are configured for installation:"
+    echo -e "  - Ghostty (Terminal)"
+    echo -e "  - Obsidian (Notes)"
+    echo -e "  - Google Chrome (Browser)"
+    echo -e "  - Slack (Communication)"
+    echo -e "  - Spotify (Music)"
+    echo -e "  - Zoom (Video Conferencing)"
+    echo -e "  - SF Symbols (Apple Icons)"
+    echo -e "  - Raycast (Launcher)"
     if confirm "Would you like to review and install GUI applications?" "Y"; then
         
         prompt_and_install_cask() {
@@ -152,7 +166,6 @@ if command -v brew &> /dev/null; then
             fi
         }
 
-        echo -e "${BOLD_BLUE}🖥️ Setting up GUI applications...${NC}"
         prompt_and_install_cask "ghostty" "Ghostty"
         prompt_and_install_cask "obsidian" "Obsidian"
         prompt_and_install_cask "google-chrome" "Google Chrome"
@@ -240,6 +253,9 @@ fi
 
 # --- 8. Zsh Plugins Installation & Updates ---
 echo -e "${BOLD_BLUE}🐚 Setting up Zsh plugins...${NC}"
+echo -e "This will install and configure helpful plugins for your shell:"
+echo -e "  - zsh-autosuggestions (Fish-like autosuggestions based on history)"
+echo -e "  - zsh-syntax-highlighting (Highlights commands as you type)"
 if confirm "Would you like to install or update Zsh plugins?" "Y"; then
     mkdir -p ~/.zsh
     
@@ -279,6 +295,7 @@ fi
 
 # --- 9. Tmux Plugin Manager & Plugin Automations ---
 echo -e "${BOLD_BLUE}🔌 Setting up Tmux Plugin Manager (TPM)...${NC}"
+echo -e "TPM manages plugins for Tmux. This step installs TPM and automatically fetches plugins defined in your .tmux.conf."
 if confirm "Would you like to setup Tmux Plugin Manager and auto-install plugins?" "Y"; then
     mkdir -p ~/.tmux/plugins
     if [ ! -d ~/.tmux/plugins/tpm ]; then
@@ -316,6 +333,8 @@ fi
 
 # --- 10. Link Configurations (Stow & Conflict Handling) ---
 echo -e "${BOLD_BLUE}🔗 Linking configurations...${NC}"
+echo -e "This step uses GNU Stow to symlink configurations from ~/dotfiles to your home directory."
+echo -e "It will safely check for conflicts before linking your Zsh profile, Tmux config, and others."
 if confirm "Would you like to symlink configurations now?" "Y"; then
     mkdir -p ~/.config
 
@@ -407,6 +426,7 @@ fi
 
 # --- 11. Optional Git Global Identity Setup ---
 echo -e "${BOLD_BLUE}👤 Checking Git configuration...${NC}"
+echo -e "This step helps you set up the global name and email associated with your Git commits."
 if confirm "Would you like to review/setup your Git global identity?" "N"; then
     GIT_NAME=$(git config --global user.name || true)
     GIT_EMAIL=$(git config --global user.email || true)
@@ -440,6 +460,7 @@ fi
 echo -e "${BOLD_BLUE}🔑 Checking SSH Key...${NC}"
 if [ -z "$(find ~/.ssh -type f -name "id_*" 2>/dev/null)" ]; then
     echo -e "${BOLD_YELLOW}⚠ No SSH keys found in ~/.ssh/${NC}"
+    echo -e "An SSH key allows you to securely authenticate with services like GitHub without typing your password."
     if confirm "Would you like to generate a secure SSH Ed25519 key now?" "Y"; then
         read -r -p "Enter email for SSH Key comment: " ssh_email
         ssh-keygen -t ed25519 -C "$ssh_email" -f ~/.ssh/id_ed25519
@@ -459,6 +480,9 @@ fi
 
 # --- 13. Runtime Environments Init ---
 echo -e "${BOLD_BLUE}⚙️ Initializing development runtimes...${NC}"
+echo -e "This will set up the default versions for your development environments:"
+echo -e "  - Node.js LTS (using fnm)"
+echo -e "  - Python 3.12 (using uv)"
 if confirm "Would you like to setup FNM (Node.js) and UV (Python) runtime environments?" "Y"; then
     # FNM (Node.js)
     if command -v fnm &> /dev/null; then
@@ -489,6 +513,9 @@ fi
 
 # --- 14. Install Assistant CLIs ---
 echo -e "${BOLD_BLUE}🤖 Checking Developer Assistant CLIs...${NC}"
+echo -e "This will install CLI tools for AI developer assistants:"
+echo -e "  - agy (Antigravity CLI)"
+echo -e "  - opencode (OpenCode CLI)"
 if confirm "Would you like to verify/install developer assistant CLIs (Antigravity & OpenCode)?" "Y"; then
     if [ ! -f ~/.local/bin/agy ]; then
         echo -e "${BOLD_BLUE}Downloading Antigravity CLI...${NC}"
