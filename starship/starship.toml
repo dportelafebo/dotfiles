@@ -7,7 +7,7 @@ right_format = """$all"""
 command_timeout = 1000
 
 [character]
-vicmd_symbol = "[N] >>>"
+vicmd_symbol = '[➜](bold blue)'
 success_symbol = '[➜](bold green)'
 
 [directory.substitutions]
@@ -31,7 +31,7 @@ disabled = true
 detect_files = ['Dockerfile']
 format = '[$symbol$context( \($namespace\))]($style) '
 contexts = [
-  { context_pattern = "arn:aws:eks:us-west-2:577926974532:cluster/zd-pvc-omer", style = "green", context_alias = "omerxx", symbol = " " },
+  { context_pattern = "arn:aws:eks:us-west-2:577926974532:cluster/zd-pvc-omer", style = "green", context_alias = "danielportela", symbol = " " },
 ]
 
 [docker_context]

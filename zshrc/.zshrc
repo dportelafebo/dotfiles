@@ -5,8 +5,12 @@ zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 autoload bashcompinit && bashcompinit
 autoload -Uz compinit
 compinit
-source <(kubectl completion zsh)
-complete -C '/usr/local/bin/aws_completer' aws
+if (( $+commands[kubectl] )); then
+  source <(kubectl completion zsh)
+fi
+if [[ -x /usr/local/bin/aws_completer ]]; then
+  complete -C '/usr/local/bin/aws_completer' aws
+fi
 
 source $(brew --prefix)/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 bindkey '^w' autosuggest-execute
@@ -59,15 +63,15 @@ alias .....="cd ../../../.."
 alias ......="cd ../../../../.."
 
 # GO
-export GOPATH='/Users/omerxx/go'
+export GOPATH='/Users/danielportela/go'
 
 # VIM
-alias v="/Users/omerxx/.nix-profile/bin/nvim"
+alias v="/Users/danielportela/.nix-profile/bin/nvim"
 
 # Nmap
 alias nm="nmap -sC -sV -oN nmap"
 
-export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/omer/.vimpkg/bin:${GOPATH}/bin:/Users/omerxx/.cargo/bin
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/danielportela/.vimpkg/bin:${GOPATH}/bin:/Users/danielportela/.cargo/bin
 
 alias cl='clear'
 
@@ -109,7 +113,7 @@ alias fuzz='ffuf -w ~/hacking/SecLists/content_discovery_all.txt -mc all -u'
 alias gr='~/go/src/github.com/tomnomnom/gf/gf'
 
 ### FZF ###
-export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow'
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git --exclude node_modules --exclude Library --exclude .npm --exclude .cache'
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
 export PATH=/opt/homebrew/bin:$PATH
@@ -141,7 +145,7 @@ alias rr='ranger'
 cx() { cd "$@" && l; }
 fcd() { cd "$(find . -type d -not -path '*/.*' | fzf)" && l; }
 f() { echo "$(find . -type f -not -path '*/.*' | fzf)" | pbcopy }
-fv() { nvim "$(find . -type f -not -path '*/.*' | fzf)" }
+fv() { nvim "$(fzf)" }
 
  # Nix
  if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
@@ -149,8 +153,34 @@ fv() { nvim "$(find . -type f -not -path '*/.*' | fzf)" }
  fi
  # End Nix
 
-export XDG_CONFIG_HOME="/Users/omerxx/.config"
+export XDG_CONFIG_HOME="/Users/danielportela/.config"
 
 eval "$(zoxide init zsh)"
 eval "$(atuin init zsh)"
 eval "$(direnv hook zsh)"
+
+# --- User Specific Configurations (Restored from Backup) ---
+# Initialize FNM (Node Version Manager)
+if (( $+commands[fnm] )); then
+  eval "$(fnm env --use-on-cd)"
+fi
+
+# Load Zsh Syntax Highlighting
+if [ -f ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]; then
+  source ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fi
+
+# Restore Aliases for Rust Utilities & Lazygit
+alias ls="eza --icons --git"
+alias ll="eza -l --icons --git"
+alias tree="eza --tree --icons"
+alias cat="bat --style=plain"
+alias g="lazygit"
+
+# Antigravity CLI PATH & Keybindings
+export PATH="/Users/danielportela/.local/bin:$PATH"
+bindkey -v
+export KEYTIMEOUT=1
+
+# opencode
+export PATH=/Users/danielportela/.opencode/bin:$PATH
