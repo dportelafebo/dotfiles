@@ -110,19 +110,80 @@ elif [ -f "/opt/homebrew/bin/brew" ]; then
     eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 
+# --- 5.5. Install Gum for Interactive UIs ---
+if command -v brew &> /dev/null; then
+    if ! command -v gum &> /dev/null; then
+        echo -e "${BOLD_BLUE}📦 Installing 'gum' for interactive terminal menus...${NC}"
+        brew install gum >/dev/null
+    fi
+fi
+
 # --- 6. Install Brewfile CLI Utilities ---
 if command -v brew &> /dev/null; then
     echo -e "${BOLD_BLUE}📦 Brewfile CLI Utilities${NC}"
-    echo -e "This step installs essential command-line tools defined in your Brewfile (e.g., git, stow, fnm, uv, etc.)."
-    if confirm "Would you like to install the suite of CLI utilities from the Brewfile?" "Y"; then
-        echo -e "${BOLD_BLUE}📦 Running Homebrew bundle...${NC}"
-        if brew bundle install --file="./Brewfile"; then
-            log_success "Brewfile utilities installed"
+    echo -e "This step installs essential command-line tools defined in your Brewfile."
+    
+    if command -v gum &> /dev/null; then
+        echo -e "${BOLD_BLUE}🔍 Scanning Brewfile and installed packages...${NC}"
+        
+        # Build options for gum
+        BREW_OPTIONS=()
+        BREW_SELECTED=()
+        
+        # Ensure taps are installed first so brew info works if needed
+        grep "^tap " "./Brewfile" | while read -r line; do
+            tap_name=$(echo "$line" | cut -d'"' -f2)
+            brew tap "$tap_name" &>/dev/null || true
+        done
+        
+        while read -r line; do
+            if [[ "$line" =~ ^(brew)\ \"([^\"]+)\" ]]; then
+                pkg="${BASH_REMATCH[2]}"
+                if brew list --formula | grep -q "^${pkg}\$"; then
+                    BREW_OPTIONS+=("$pkg (Installed)")
+                else
+                    BREW_OPTIONS+=("$pkg")
+                    BREW_SELECTED+=("$pkg")
+                fi
+            fi
+        done < "./Brewfile"
+        
+        if [ ${#BREW_OPTIONS[@]} -gt 0 ]; then
+            SELECTED_CSV=$(IFS=,; echo "${BREW_SELECTED[*]}")
+            echo -e "${BOLD_YELLOW}Use Space to toggle, Enter to confirm.${NC}"
+            CHOICES=$(printf "%s\n" "${BREW_OPTIONS[@]}" | gum choose --no-limit --header "Select CLI utilities to install:" --selected="$SELECTED_CSV")
+            
+            if [ -n "$CHOICES" ]; then
+                echo -e "${BOLD_BLUE}📦 Installing selected utilities...${NC}"
+                while read -r choice; do
+                    clean_pkg="${choice% (Installed)}"
+                    if [[ "$choice" == *" (Installed)"* ]]; then
+                        echo -e "${BOLD_BLUE}🔄 Checking/Upgrading ${clean_pkg}...${NC}"
+                        brew upgrade "$clean_pkg" 2>/dev/null || true
+                        log_success "$clean_pkg upgraded/checked"
+                    else
+                        echo -e "${BOLD_BLUE}📥 Installing ${clean_pkg}...${NC}"
+                        brew install "$clean_pkg" && log_success "$clean_pkg installed" || log_failed "$clean_pkg installation"
+                    fi
+                done <<< "$CHOICES"
+            else
+                log_skipped "CLI utilities installation (None selected)"
+            fi
         else
-            log_failed "Brewfile bundle installation encountered errors"
+            echo -e "${BOLD_YELLOW}No CLI utilities found in Brewfile.${NC}"
         fi
     else
-        log_skipped "Brewfile utilities installation"
+        # Fallback if gum is missing
+        if confirm "Would you like to install the suite of CLI utilities from the Brewfile?" "Y"; then
+            echo -e "${BOLD_BLUE}📦 Running Homebrew bundle...${NC}"
+            if brew bundle install --file="./Brewfile"; then
+                log_success "Brewfile utilities installed"
+            else
+                log_failed "Brewfile bundle installation encountered errors"
+            fi
+        else
+            log_skipped "Brewfile utilities installation"
+        fi
     fi
 else
     log_skipped "Brewfile utilities installation (no brew)"
@@ -131,121 +192,87 @@ fi
 # --- 7. Interactive Cask (GUI App) Installer ---
 if command -v brew &> /dev/null; then
     echo -e "${BOLD_BLUE}🖥️ GUI Applications Installer${NC}"
-    echo -e "The following applications are configured for installation:"
-    echo -e "  - Ghostty (Terminal)"
-    echo -e "  - Obsidian (Notes)"
-    echo -e "  - Google Chrome (Browser)"
-    echo -e "  - Slack (Communication)"
-    echo -e "  - Spotify (Music)"
-    echo -e "  - Zoom (Video Conferencing)"
-    echo -e "  - SF Symbols (Apple Icons)"
-    echo -e "  - Raycast (Launcher)"
-    if confirm "Would you like to review and install GUI applications?" "Y"; then
+    
+    if command -v gum &> /dev/null; then
+        # Define Apps: cask_id|App Name|App File Name
+        APPS=(
+            "ghostty|Ghostty|Ghostty"
+            "obsidian|Obsidian|Obsidian"
+            "google-chrome|Google Chrome|Google Chrome"
+            "slack|Slack|Slack"
+            "spotify|Spotify|Spotify"
+            "zoom|Zoom|zoom.us"
+            "sf-symbols|SF Symbols|SF Symbols"
+            "raycast|Raycast|Raycast"
+        )
         
-        prompt_and_install_cask() {
-            local cask_id="$1"
-            local app_name="$2"
-            local app_path="/Applications/${app_name}.app"
-            local user_app_path="$HOME/Applications/${app_name}.app"
+        GUI_OPTIONS=()
+        GUI_SELECTED=()
+        
+        echo -e "${BOLD_BLUE}🔍 Scanning installed applications...${NC}"
+        for app in "${APPS[@]}"; do
+            cask_id=$(echo "$app" | cut -d'|' -f1)
+            app_name=$(echo "$app" | cut -d'|' -f2)
+            app_file=$(echo "$app" | cut -d'|' -f3)
             
-            if [ -d "$app_path" ] || [ -d "$user_app_path" ]; then
-                echo -e "${BOLD_GREEN}✓ ${app_name} is already installed.${NC}"
-                if confirm "Would you like to force reinstall ${app_name}?" "N"; then
-                    echo -e "${BOLD_BLUE}📥 Reinstalling ${app_name}...${NC}"
-                    brew install --cask --force "$cask_id" && log_success "${app_name} reinstalled" || log_failed "${app_name} reinstallation"
-                else
-                    log_skipped "${app_name} (already installed)"
-                fi
+            # Check if installed
+            if [ -d "/Applications/${app_file}.app" ] || [ -d "$HOME/Applications/${app_file}.app" ]; then
+                GUI_OPTIONS+=("${app_name} (Installed)")
             else
-                if confirm "Would you like to install ${app_name}?" "Y"; then
-                    echo -e "${BOLD_BLUE}📥 Installing ${app_name}...${NC}"
-                    brew install --cask "$cask_id" && log_success "${app_name} installed" || log_failed "${app_name} installation"
-                else
-                    log_skipped "${app_name}"
-                fi
+                GUI_OPTIONS+=("${app_name}")
+                GUI_SELECTED+=("${app_name}")
             fi
-        }
-
-        prompt_and_install_cask "ghostty" "Ghostty"
-        prompt_and_install_cask "obsidian" "Obsidian"
-        prompt_and_install_cask "google-chrome" "Google Chrome"
-        prompt_and_install_cask "slack" "Slack"
-        prompt_and_install_cask "spotify" "Spotify"
-
-        # Zoom check (zoom.us.app)
-        if [ -d "/Applications/zoom.us.app" ] || [ -d "$HOME/Applications/zoom.us.app" ]; then
-            echo -e "${BOLD_GREEN}✓ Zoom is already installed.${NC}"
-            if confirm "Would you like to force reinstall Zoom?" "N"; then
-                brew install --cask --force "zoom" && log_success "Zoom reinstalled" || log_failed "Zoom reinstallation"
-            else
-                log_skipped "Zoom (already installed)"
-            fi
-        else
-            if confirm "Would you like to install Zoom?" "Y"; then
-                brew install --cask "zoom" && log_success "Zoom installed" || log_failed "Zoom installation"
-            else
-                log_skipped "Zoom"
-            fi
-        fi
-
-        # SF Symbols Check (SF Symbols.app or SF Symbols Beta.app)
-        if [ -d "/Applications/SF Symbols.app" ] || [ -d "/Applications/SF Symbols Beta.app" ] || [ -d "$HOME/Applications/SF Symbols.app" ]; then
-            echo -e "${BOLD_GREEN}✓ SF Symbols is already installed.${NC}"
-            if confirm "Would you like to force reinstall SF Symbols?" "N"; then
-                brew install --cask --force "sf-symbols" && log_success "SF Symbols reinstalled" || log_failed "SF Symbols reinstallation"
-            else
-                log_skipped "SF Symbols (already installed)"
-            fi
-        else
-            if confirm "Would you like to install SF Symbols?" "Y"; then
-                brew install --cask "sf-symbols" && log_success "SF Symbols installed" || log_failed "SF Symbols installation"
-            else
-                log_skipped "SF Symbols"
-            fi
-        fi
-
-        # Raycast special setup and configuration import
-        if [ -d "/Applications/Raycast.app" ] || [ -d "$HOME/Applications/Raycast.app" ]; then
-            echo -e "${BOLD_GREEN}✓ Raycast is already installed.${NC}"
-            if [ ! -f ~/.config/raycast/.config_imported ]; then
-                if confirm "Would you like to import the saved Raycast configuration?" "Y"; then
-                    if [ -f ~/dotfiles/raycast/settings.rayconfig ]; then
+        done
+        
+        SELECTED_CSV=$(IFS=,; echo "${GUI_SELECTED[*]}")
+        echo -e "${BOLD_YELLOW}Use Space to toggle, Enter to confirm.${NC}"
+        CHOICES=$(printf "%s\n" "${GUI_OPTIONS[@]}" | gum choose --no-limit --header "Select GUI Applications to install/reinstall:" --selected="$SELECTED_CSV")
+        
+        if [ -n "$CHOICES" ]; then
+            while read -r choice; do
+                clean_app="${choice% (Installed)}"
+                
+                # Find corresponding cask_id
+                for app in "${APPS[@]}"; do
+                    if [ "$(echo "$app" | cut -d'|' -f2)" = "$clean_app" ]; then
+                        cask_id=$(echo "$app" | cut -d'|' -f1)
+                        if [[ "$choice" == *" (Installed)"* ]]; then
+                            echo -e "${BOLD_BLUE}📥 Reinstalling ${clean_app}...${NC}"
+                            brew install --cask --force "$cask_id" && log_success "${clean_app} reinstalled" || log_failed "${clean_app} reinstallation"
+                        else
+                            echo -e "${BOLD_BLUE}📥 Installing ${clean_app}...${NC}"
+                            brew install --cask "$cask_id" && log_success "${clean_app} installed" || log_failed "${clean_app} installation"
+                        fi
+                        break
+                    fi
+                done
+            done <<< "$CHOICES"
+            
+            # Raycast special setup
+            if echo "$CHOICES" | grep -q "Raycast"; then
+                if [ ! -f ~/.config/raycast/.config_imported ] && [ -f ~/dotfiles/raycast/settings.rayconfig ]; then
+                    if confirm "Would you like to import the saved Raycast configuration?" "Y"; then
                         open ~/dotfiles/raycast/settings.rayconfig
                         mkdir -p ~/.config/raycast
                         touch ~/.config/raycast/.config_imported
                         echo -e "${BOLD_YELLOW}🔔 Opened Raycast settings. Please enter your passphrase in the Raycast UI.${NC}"
                         read -r -p "Press [ENTER] once you have completed the import in Raycast..."
                         log_success "Raycast configuration import triggered"
-                    else
-                        echo -e "${BOLD_RED}⚠ Raycast config settings.rayconfig not found.${NC}"
-                        log_failed "Raycast configuration import (missing file)"
                     fi
-                else
-                    log_skipped "Raycast configuration import"
                 fi
-            else
-                echo -e "${BOLD_GREEN}✓ Raycast configuration already imported.${NC}"
-                log_skipped "Raycast configuration import (already done)"
             fi
         else
-            if confirm "Would you like to install Raycast?" "Y"; then
-                brew install --cask "raycast"
-                if [ -f ~/dotfiles/raycast/settings.rayconfig ]; then
-                    open ~/dotfiles/raycast/settings.rayconfig
-                    mkdir -p ~/.config/raycast
-                    touch ~/.config/raycast/.config_imported
-                    echo -e "${BOLD_YELLOW}🔔 Opened Raycast settings. Please enter your passphrase in the Raycast UI.${NC}"
-                    read -r -p "Press [ENTER] once you have completed the import in Raycast..."
-                    log_success "Raycast installed and configuration import triggered"
-                else
-                    log_success "Raycast installed (no config file to import)"
-                fi
-            else
-                log_skipped "Raycast"
-            fi
+            log_skipped "GUI Applications installation"
         fi
     else
-        log_skipped "GUI Applications installation"
+        # Fallback to older confirm behavior if gum is not available
+        echo -e "The following applications are configured for installation: Ghostty, Obsidian, Google Chrome, Slack, Spotify, Zoom, SF Symbols, Raycast."
+        if confirm "Would you like to review and install GUI applications?" "Y"; then
+            echo -e "${BOLD_BLUE}📥 Installing GUI apps...${NC}"
+            brew install --cask ghostty obsidian google-chrome slack spotify zoom sf-symbols raycast
+        else
+            log_skipped "GUI Applications installation"
+        fi
     fi
 else
     log_skipped "GUI Applications installation (no brew)"
