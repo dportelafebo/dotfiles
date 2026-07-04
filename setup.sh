@@ -38,7 +38,30 @@ install_cask_if_missing() {
 
 install_cask_if_missing "ghostty" "Ghostty"
 install_cask_if_missing "obsidian" "Obsidian"
-install_cask_if_missing "raycast" "Raycast"
+# Handle Raycast installation and config import
+if [ -d "/Applications/Raycast.app" ] || [ -d "$HOME/Applications/Raycast.app" ]; then
+    echo "✓ Raycast is already installed."
+    if [ ! -f ~/.config/raycast/.config_imported ]; then
+        echo "📥 Importing Raycast configuration..."
+        if [ -f ~/dotfiles/raycast/settings.rayconfig ]; then
+            open ~/dotfiles/raycast/settings.rayconfig
+            mkdir -p ~/.config/raycast
+            touch ~/.config/raycast/.config_imported
+            echo "🔔 Opened Raycast settings file. Please complete the import in the Raycast UI."
+        fi
+    else
+        echo "✓ Raycast configuration already imported."
+    fi
+else
+    echo "📥 Installing Raycast via Homebrew Cask..."
+    brew install --cask "raycast"
+    if [ -f ~/dotfiles/raycast/settings.rayconfig ]; then
+        open ~/dotfiles/raycast/settings.rayconfig
+        mkdir -p ~/.config/raycast
+        touch ~/.config/raycast/.config_imported
+        echo "🔔 Opened Raycast settings file. Please complete the import in the Raycast UI."
+    fi
+fi
 install_cask_if_missing "google-chrome" "Google Chrome"
 install_cask_if_missing "slack" "Slack"
 install_cask_if_missing "spotify" "Spotify"

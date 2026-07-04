@@ -1,5 +1,6 @@
 .DS_Store
 tmux/plugins/
-raycast
+raycast/*
+!raycast/settings.rayconfig
 fzf
 history.txt
