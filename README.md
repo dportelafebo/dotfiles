@@ -33,13 +33,13 @@ Clone your dotfiles to your home directory. If you haven't set up SSH keys on th
 
 **Using HTTPS (Easiest for fresh setups):**
 ```bash
-git clone https://github.com/<YOUR-GITHUB-USERNAME>/dotfiles.git ~/dotfiles
+git clone https://github.com/dportelafebo/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ```
 
 **Using SSH (If SSH keys are already configured):**
 ```bash
-git clone git@github.com:<YOUR-GITHUB-USERNAME>/dotfiles.git ~/dotfiles
+git clone git@github.com:dportelafebo/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ```
 
