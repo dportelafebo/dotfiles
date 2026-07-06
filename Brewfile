@@ -8,11 +8,11 @@ brew "bat"                     # Modern cat replacement
 brew "direnv"                  # Directory-specific environment loader
 brew "eza"                     # Modern ls replacement
 brew "fd"                      # Fast find replacement
+brew "ffmpeg"                  # Audio/video processing
 brew "fnm"                     # Fast Node.js version manager
 brew "fzf"                     # Command-line fuzzy finder
 brew "git"                     # Version control
 brew "go"                      # Go compiler
-brew "herdr"                   # Agent multiplexer
 brew "lazygit"                 # Terminal UI for git
 brew "make"                    # Build tool
 brew "neovim"                  # Text editor (configured with LazyVim)
