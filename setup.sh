@@ -204,7 +204,6 @@ if command -v brew &> /dev/null; then
         fi
     }
 
-    ensure_brew_formula "atuin" "Atuin shell history"
     ensure_brew_formula "direnv" "direnv shell hook"
     ensure_brew_formula "starship" "Starship prompt"
     ensure_brew_formula "zoxide" "zoxide smart cd"

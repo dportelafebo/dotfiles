@@ -62,7 +62,7 @@ source ~/.zshrc
 
 ## 📦 What's Installed Automatically?
 * **Development Runtimes:** FNM (Node.js LTS), UV (Python 3.12), Go, FVM (Flutter Version Manager)
-* **Shell Setup:** Zsh, Starship prompt, Atuin shell history, zsh-autosuggestions, zsh-syntax-highlighting
+* **Shell Setup:** Zsh, Starship prompt, zsh-autosuggestions, zsh-syntax-highlighting
 * **Terminal multiplexers:** Tmux (with TPM), Zellij
 * **Editors:** NeoVim (LazyVim setup)
 * **Applications:** Ghostty, Raycast, Obsidian, Slack, Spotify, Zoom, Notion, Superhuman, Cursor, Linear, Codex, Notion Calendar, Docker Desktop

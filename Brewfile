@@ -3,7 +3,6 @@ tap "felixkratz/formulae"
 tap "leoafarias/fvm"
 
 # Command Line Utilities (including Rust-based tools)
-brew "atuin"                   # Shell history sync
 brew "bat"                     # Modern cat replacement
 brew "direnv"                  # Directory-specific environment loader
 brew "eza"                     # Modern ls replacement
