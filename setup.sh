@@ -189,7 +189,34 @@ else
     log_skipped "Brewfile utilities installation (no brew)"
 fi
 
-# --- 6.5. Required Shell Integrations ---
+# --- 6.5. Ensure ~/.config is writable (fixes Atuin / XDG permission errors) ---
+echo -e "${BOLD_BLUE}📁 Ensuring config directories are owned and writable...${NC}"
+mkdir -p "$HOME/.config" "$HOME/.local/share" "$HOME/.local/share/atuin"
+
+if [ -d "$HOME/.config" ]; then
+    CONFIG_OWNER_UID="$(stat -f '%u' "$HOME/.config" 2>/dev/null || true)"
+    if [ -n "$CONFIG_OWNER_UID" ] && [ "$CONFIG_OWNER_UID" != "$(id -u)" ]; then
+        echo -e "${BOLD_YELLOW}⚠ ~/.config is not owned by $(whoami). Fixing ownership...${NC}"
+        if sudo chown -R "$(whoami)" "$HOME/.config"; then
+            log_success "~/.config ownership fixed"
+        else
+            log_failed "~/.config ownership fix (Atuin may fail until this is corrected)"
+        fi
+    fi
+    chmod u+rwx "$HOME/.config" 2>/dev/null || true
+fi
+
+# If Atuin config isn't linked via stow yet, seed a writable directory so first shell init succeeds
+if [ ! -e "$HOME/.config/atuin" ]; then
+    mkdir -p "$HOME/.config/atuin"
+    if [ -f "$HOME/dotfiles/atuin/config.toml" ] && [ ! -f "$HOME/.config/atuin/config.toml" ]; then
+        cp "$HOME/dotfiles/atuin/config.toml" "$HOME/.config/atuin/config.toml"
+    fi
+fi
+chmod -R u+rwX "$HOME/.config/atuin" "$HOME/.local/share/atuin" 2>/dev/null || true
+echo -e "${BOLD_GREEN}✓ Config directories ready.${NC}\n"
+
+# --- 6.6. Required Shell Integrations ---
 if command -v brew &> /dev/null; then
     echo -e "${BOLD_BLUE}🐚 Verifying required shell integrations...${NC}"
     ensure_brew_formula() {
@@ -204,6 +231,7 @@ if command -v brew &> /dev/null; then
         fi
     }
 
+    ensure_brew_formula "atuin" "Atuin shell history"
     ensure_brew_formula "direnv" "direnv shell hook"
     ensure_brew_formula "starship" "Starship prompt"
     ensure_brew_formula "zoxide" "zoxide smart cd"

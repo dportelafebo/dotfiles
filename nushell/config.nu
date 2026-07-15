@@ -905,6 +905,7 @@ alias ll = ls -l
 alias lt = eza --tree --level=2 --long --icons --git
 alias v = nvim
 alias as = aerospace
+alias asr = atuin scripts run
 alias oc = opencode
 
 def ff [] {
@@ -944,6 +945,7 @@ alias ke = kubectl exec -it
 
 source ~/.zoxide.nu
 source ~/.cache/carapace/init.nu
+source ~/.local/share/atuin/init.nu
 use ~/.cache/starship/init.nu
 use ~/.cache/mise/init.nu
 
