@@ -189,6 +189,30 @@ else
     log_skipped "Brewfile utilities installation (no brew)"
 fi
 
+# --- 6.5. Required Shell Integrations ---
+if command -v brew &> /dev/null; then
+    echo -e "${BOLD_BLUE}🐚 Verifying required shell integrations...${NC}"
+    ensure_brew_formula() {
+        local formula="$1"
+        local description="$2"
+
+        if brew list --formula "$formula" &>/dev/null; then
+            echo -e "${BOLD_GREEN}✓ ${description} is installed.${NC}"
+        else
+            echo -e "${BOLD_BLUE}📥 Installing ${description}...${NC}"
+            brew install "$formula" && log_success "${description} installed" || log_failed "${description} installation"
+        fi
+    }
+
+    ensure_brew_formula "atuin" "Atuin shell history"
+    ensure_brew_formula "direnv" "direnv shell hook"
+    ensure_brew_formula "starship" "Starship prompt"
+    ensure_brew_formula "zoxide" "zoxide smart cd"
+    ensure_brew_formula "zsh-autosuggestions" "zsh-autosuggestions"
+else
+    log_skipped "Required shell integrations (no brew)"
+fi
+
 # --- 7. Interactive Cask (GUI App) Installer ---
 if command -v brew &> /dev/null; then
     echo -e "${BOLD_BLUE}🖥️ GUI Applications Installer${NC}"
@@ -204,6 +228,13 @@ if command -v brew &> /dev/null; then
             "zoom|Zoom|zoom.us"
             "sf-symbols|SF Symbols|SF Symbols,SF Symbols Beta"
             "raycast|Raycast|Raycast"
+            "notion|Notion|Notion"
+            "superhuman|Superhuman|Superhuman"
+            "cursor|Cursor|Cursor"
+            "linear|Linear|Linear"
+            "codex|Codex|Codex"
+            "notion-calendar|Notion Calendar|Notion Calendar"
+            "docker-desktop|Docker Desktop|Docker"
         )
         
         GUI_OPTIONS=()
@@ -274,15 +305,49 @@ if command -v brew &> /dev/null; then
                     fi
                 fi
             fi
+
+            # Docker Desktop first-run setup
+            if echo "$CHOICES" | grep -q "Docker Desktop"; then
+                if [ -d "/Applications/Docker.app" ]; then
+                    if confirm "Would you like to open Docker Desktop to finish first-run setup?" "Y"; then
+                        open -a Docker
+                        echo -e "${BOLD_YELLOW}🔔 Docker Desktop opened. Accept the license, grant permissions if prompted, and wait until the engine is running.${NC}"
+                        read -r -p "Press [ENTER] once Docker Desktop is set up and the whale icon shows it is running..."
+                        if command -v docker &> /dev/null && docker info &>/dev/null; then
+                            log_success "Docker Desktop is running"
+                        else
+                            echo -e "${BOLD_YELLOW}⚠ Docker CLI is installed but the engine may still be starting. You can verify later with: docker info${NC}"
+                            log_success "Docker Desktop setup prompted"
+                        fi
+                    else
+                        log_skipped "Docker Desktop first-run setup"
+                    fi
+                fi
+            fi
         else
             log_skipped "GUI Applications installation"
         fi
     else
         # Fallback to older confirm behavior if gum is not available
-        echo -e "The following applications are configured for installation: Ghostty, Obsidian, Google Chrome, Slack, Spotify, Zoom, SF Symbols, Raycast."
+        echo -e "The following applications are configured for installation: Ghostty, Obsidian, Google Chrome, Slack, Spotify, Zoom, SF Symbols, Raycast, Notion, Superhuman, Cursor, Linear, Codex, Notion Calendar, Docker Desktop."
         if confirm "Would you like to review and install GUI applications?" "Y"; then
             echo -e "${BOLD_BLUE}📥 Installing GUI apps...${NC}"
-            brew install --cask ghostty obsidian google-chrome slack spotify zoom sf-symbols raycast
+            brew install --cask ghostty obsidian google-chrome slack spotify zoom sf-symbols raycast notion superhuman cursor linear codex notion-calendar docker-desktop
+            if [ -d "/Applications/Docker.app" ]; then
+                if confirm "Would you like to open Docker Desktop to finish first-run setup?" "Y"; then
+                    open -a Docker
+                    echo -e "${BOLD_YELLOW}🔔 Docker Desktop opened. Accept the license, grant permissions if prompted, and wait until the engine is running.${NC}"
+                    read -r -p "Press [ENTER] once Docker Desktop is set up and the whale icon shows it is running..."
+                    if command -v docker &> /dev/null && docker info &>/dev/null; then
+                        log_success "Docker Desktop is running"
+                    else
+                        echo -e "${BOLD_YELLOW}⚠ Docker CLI is installed but the engine may still be starting. You can verify later with: docker info${NC}"
+                        log_success "Docker Desktop setup prompted"
+                    fi
+                else
+                    log_skipped "Docker Desktop first-run setup"
+                fi
+            fi
         else
             log_skipped "GUI Applications installation"
         fi
@@ -370,6 +435,23 @@ echo -e "This step uses GNU Stow to symlink configurations from ~/dotfiles to yo
 echo -e "It will safely check for conflicts before linking your Zsh profile, Tmux config, and others."
 if confirm "Would you like to symlink configurations now?" "Y"; then
     mkdir -p ~/.config
+    DOTFILES_BACKUP_STAMP=$(date +"%Y%m%d_%H%M%S")
+    DOTFILES_BACKUP_ROOT="$HOME/.dotfiles-backups/$DOTFILES_BACKUP_STAMP"
+
+    backup_existing_path() {
+        local path="$1"
+        local relative_path="${path#$HOME/}"
+        local backup_path
+
+        if [ "$relative_path" = "$path" ]; then
+            relative_path="$(basename "$path")"
+        fi
+
+        backup_path="$DOTFILES_BACKUP_ROOT/$relative_path"
+        mkdir -p "$(dirname "$backup_path")"
+        echo "Backing up $path to $backup_path"
+        mv "$path" "$backup_path"
+    }
 
     # Stow simulation to dry-run conflicts
     echo -e "${BOLD_BLUE}🔍 Simulating stow configuration to check for conflicts...${NC}"
@@ -386,9 +468,7 @@ if confirm "Would you like to symlink configurations now?" "Y"; then
                 if [ -n "$conflict_path" ]; then
                     full_conflict_path="$HOME/.config/$conflict_path"
                     if [ -e "$full_conflict_path" ] || [ -L "$full_conflict_path" ]; then
-                        timestamp=$(date +"%Y%m%d_%H%M%S")
-                        echo "Backing up $full_conflict_path to $full_conflict_path.bak.$timestamp"
-                        mv "$full_conflict_path" "$full_conflict_path.bak.$timestamp"
+                        backup_existing_path "$full_conflict_path"
                     fi
                 fi
             done
@@ -419,11 +499,12 @@ if confirm "Would you like to symlink configurations now?" "Y"; then
             read -r -p "Select action for $dest - [b]ackup & replace, [o]verwrite, [s]kip: " action
             case "$action" in
                 [bB])
-                    local timestamp
-                    timestamp=$(date +"%Y%m%d_%H%M%S")
-                    echo "Backing up $dest to $dest.bak.$timestamp..."
-                    mv "$dest" "$dest.bak.$timestamp"
+                    backup_existing_path "$dest"
                     ln -s "$src" "$dest"
+                    if [ "$name" = "Zsh profile" ] && [ ! -f "$HOME/.zshrc.local" ]; then
+                        touch "$HOME/.zshrc.local"
+                        echo "Created $HOME/.zshrc.local for machine-local Zsh customizations."
+                    fi
                     log_success "$name symlink linked (with backup)"
                     ;;
                 [oO])
@@ -559,35 +640,135 @@ fi
 
 # --- 14. Install Assistant CLIs ---
 echo -e "${BOLD_BLUE}🤖 Checking Developer Assistant CLIs...${NC}"
-echo -e "This will install CLI tools for AI developer assistants:"
-echo -e "  - agy (Antigravity CLI)"
-echo -e "  - opencode (OpenCode CLI)"
-if confirm "Would you like to verify/install developer assistant CLIs (Antigravity & OpenCode)?" "Y"; then
-    if [ ! -f ~/.local/bin/agy ]; then
-        echo -e "${BOLD_BLUE}Downloading Antigravity CLI...${NC}"
-        if curl -fsSL https://antigravity.google/cli/install.sh | bash; then
-            log_success "Antigravity CLI installed"
-        else
-            log_failed "Antigravity CLI installation"
-        fi
-    else
-        echo -e "${BOLD_GREEN}✓ Antigravity CLI already installed.${NC}"
-        log_skipped "Antigravity CLI"
-    fi
+echo -e "This step lets you choose which coding agent CLIs to install:"
+echo -e "  - Claude Code (claude)"
+echo -e "  - OpenCode (opencode)"
+echo -e "  - Antigravity (agy)"
+echo -e "  - Cursor Agent CLI (agent)"
 
-    if [ ! -f ~/.opencode/bin/opencode ]; then
-        echo -e "${BOLD_BLUE}Downloading OpenCode CLI...${NC}"
-        if curl -fsSL https://opencode.ai/install | bash; then
-            log_success "OpenCode CLI installed"
+is_agent_installed() {
+    case "$1" in
+        claude)
+            command -v claude &>/dev/null
+            ;;
+        opencode)
+            command -v opencode &>/dev/null || [ -f "$HOME/.opencode/bin/opencode" ]
+            ;;
+        agy)
+            command -v agy &>/dev/null || [ -f "$HOME/.local/bin/agy" ]
+            ;;
+        cursor)
+            command -v agent &>/dev/null || [ -f "$HOME/.local/bin/agent" ]
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+install_agent_cli() {
+    local agent="$1"
+
+    case "$agent" in
+        "Claude Code")
+            if is_agent_installed claude; then
+                echo -e "${BOLD_GREEN}✓ Claude Code already installed.${NC}"
+                log_skipped "Claude Code CLI"
+            else
+                echo -e "${BOLD_BLUE}Downloading Claude Code CLI...${NC}"
+                if curl -fsSL https://claude.ai/install.sh | bash; then
+                    log_success "Claude Code CLI installed"
+                else
+                    log_failed "Claude Code CLI installation"
+                fi
+            fi
+            ;;
+        "OpenCode")
+            if is_agent_installed opencode; then
+                echo -e "${BOLD_GREEN}✓ OpenCode already installed.${NC}"
+                log_skipped "OpenCode CLI"
+            else
+                echo -e "${BOLD_BLUE}Downloading OpenCode CLI...${NC}"
+                if curl -fsSL https://opencode.ai/install | bash; then
+                    log_success "OpenCode CLI installed"
+                else
+                    log_failed "OpenCode CLI installation"
+                fi
+            fi
+            ;;
+        "Antigravity")
+            if is_agent_installed agy; then
+                echo -e "${BOLD_GREEN}✓ Antigravity CLI already installed.${NC}"
+                log_skipped "Antigravity CLI"
+            else
+                echo -e "${BOLD_BLUE}Downloading Antigravity CLI...${NC}"
+                if curl -fsSL https://antigravity.google/cli/install.sh | bash; then
+                    log_success "Antigravity CLI installed"
+                else
+                    log_failed "Antigravity CLI installation"
+                fi
+            fi
+            ;;
+        "Cursor")
+            if is_agent_installed cursor; then
+                echo -e "${BOLD_GREEN}✓ Cursor Agent CLI already installed.${NC}"
+                log_skipped "Cursor Agent CLI"
+            else
+                echo -e "${BOLD_BLUE}Downloading Cursor Agent CLI...${NC}"
+                if curl https://cursor.com/install -fsS | bash; then
+                    log_success "Cursor Agent CLI installed"
+                else
+                    log_failed "Cursor Agent CLI installation"
+                fi
+            fi
+            ;;
+    esac
+}
+
+if confirm "Would you like to choose coding agent CLIs to install?" "Y"; then
+    if command -v gum &> /dev/null; then
+        AGENT_OPTIONS=()
+        AGENT_SELECTED=()
+
+        for agent in "Claude Code" "OpenCode" "Antigravity" "Cursor"; do
+            case "$agent" in
+                "Claude Code") agent_key="claude" ;;
+                "OpenCode") agent_key="opencode" ;;
+                "Antigravity") agent_key="agy" ;;
+                "Cursor") agent_key="cursor" ;;
+            esac
+
+            if is_agent_installed "$agent_key"; then
+                AGENT_OPTIONS+=("$agent (Installed)")
+            else
+                AGENT_OPTIONS+=("$agent")
+                AGENT_SELECTED+=("$agent")
+            fi
+        done
+
+        SELECTED_CSV=$(IFS=,; echo "${AGENT_SELECTED[*]}")
+        echo -e "${BOLD_YELLOW}Use Space to toggle, Enter to confirm.${NC}"
+        CHOICES=$(printf "%s\n" "${AGENT_OPTIONS[@]}" | gum choose --no-limit --header "Select coding agent CLIs to install:" --selected="$SELECTED_CSV")
+
+        if [ -n "$CHOICES" ]; then
+            while read -r choice; do
+                clean_agent="${choice% (Installed)}"
+                install_agent_cli "$clean_agent"
+            done <<< "$CHOICES"
         else
-            log_failed "OpenCode CLI installation"
+            log_skipped "Coding agent CLIs installation (None selected)"
         fi
     else
-        echo -e "${BOLD_GREEN}✓ OpenCode CLI already installed.${NC}"
-        log_skipped "OpenCode CLI"
+        for agent in "Claude Code" "OpenCode" "Antigravity" "Cursor"; do
+            if confirm "Would you like to install/verify ${agent}?" "Y"; then
+                install_agent_cli "$agent"
+            else
+                log_skipped "${agent} CLI"
+            fi
+        done
     fi
 else
-    log_skipped "Developer assistant CLIs setup"
+    log_skipped "Coding agent CLIs setup"
 fi
 
 # --- 15. Final Installation Summary Dashboard ---

@@ -28,6 +28,8 @@ echo 'eval "$(/opt/homebrew/bin/brew shellenv zsh)"' >> ~/.zprofile
 eval "$(/opt/homebrew/bin/brew shellenv zsh)"
 ```
 
+<!-- Before cloning via SSH, set up your GitHub SSH keys:
+     https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent -->
 ### Step 4: Clone this Repository
 Clone your dotfiles to your home directory. If you haven't set up SSH keys on the new computer yet, use the HTTPS link:
 
@@ -63,6 +65,7 @@ source ~/.zshrc
 * **Shell Setup:** Zsh, Starship prompt, Atuin shell history, zsh-autosuggestions, zsh-syntax-highlighting
 * **Terminal multiplexers:** Tmux (with TPM), Zellij
 * **Editors:** NeoVim (LazyVim setup)
-* **Applications:** Ghostty, Raycast, Obsidian, Slack, Spotify, Zoom
-* **CLI Utilities:** bat, eza, fd, fzf, ripgrep, zoxide, direnv, spotify_player, herdr, stow
+* **Applications:** Ghostty, Raycast, Obsidian, Slack, Spotify, Zoom, Notion, Superhuman, Cursor, Linear, Codex, Notion Calendar, Docker Desktop
+* **CLI Utilities:** bat, eza, fd, fzf, ripgrep, zoxide, direnv, spotify_player, stow
+* **Coding Agents:** Claude Code, OpenCode, Antigravity, Cursor Agent CLI
 * **Fonts:** JetBrains Mono Nerd Font, SF Symbols

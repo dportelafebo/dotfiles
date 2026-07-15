@@ -12,15 +12,24 @@ if [[ -x /usr/local/bin/aws_completer ]]; then
   complete -C '/usr/local/bin/aws_completer' aws
 fi
 
-source $(brew --prefix)/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-bindkey '^w' autosuggest-execute
-bindkey '^e' autosuggest-accept
-bindkey '^u' autosuggest-toggle
+if (( $+commands[brew] )); then
+  ZSH_AUTOSUGGESTIONS="$(brew --prefix)/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+elif [[ -f "$HOME/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
+  ZSH_AUTOSUGGESTIONS="$HOME/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh"
+fi
+if [[ -n "$ZSH_AUTOSUGGESTIONS" && -f "$ZSH_AUTOSUGGESTIONS" ]]; then
+  source "$ZSH_AUTOSUGGESTIONS"
+  bindkey '^w' autosuggest-execute
+  bindkey '^e' autosuggest-accept
+  bindkey '^u' autosuggest-toggle
+fi
 bindkey '^L' vi-forward-word
 bindkey '^k' up-line-or-search
 bindkey '^j' down-line-or-search
 
-eval "$(starship init zsh)"
+if (( $+commands[starship] )); then
+  eval "$(starship init zsh)"
+fi
 export STARSHIP_CONFIG=~/.config/starship/starship.toml
 
 # You may need to manually set your language environment
@@ -63,15 +72,15 @@ alias .....="cd ../../../.."
 alias ......="cd ../../../../.."
 
 # GO
-export GOPATH='/Users/danielportela/go'
+export GOPATH="$HOME/go"
 
 # VIM
-alias v="/Users/danielportela/.nix-profile/bin/nvim"
+alias v="$HOME/.nix-profile/bin/nvim"
 
 # Nmap
 alias nm="nmap -sC -sV -oN nmap"
 
-export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/danielportela/.vimpkg/bin:${GOPATH}/bin:/Users/danielportela/.cargo/bin
+export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.vimpkg/bin:${GOPATH}/bin:$HOME/.cargo/bin:$PATH"
 
 alias cl='clear'
 
@@ -153,11 +162,17 @@ fv() { nvim "$(fzf)" }
  fi
  # End Nix
 
-export XDG_CONFIG_HOME="/Users/danielportela/.config"
+export XDG_CONFIG_HOME="$HOME/.config"
 
-eval "$(zoxide init zsh)"
-eval "$(atuin init zsh)"
-eval "$(direnv hook zsh)"
+if (( $+commands[zoxide] )); then
+  eval "$(zoxide init zsh)"
+fi
+if (( $+commands[atuin] )); then
+  eval "$(atuin init zsh)"
+fi
+if (( $+commands[direnv] )); then
+  eval "$(direnv hook zsh)"
+fi
 
 # --- User Specific Configurations (Restored from Backup) ---
 # Initialize FNM (Node Version Manager)
@@ -178,9 +193,17 @@ alias cat="bat --style=plain"
 alias g="lazygit"
 
 # Antigravity CLI PATH & Keybindings
-export PATH="/Users/danielportela/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
 bindkey -v
 export KEYTIMEOUT=1
 
 # opencode
-export PATH=/Users/danielportela/.opencode/bin:$PATH
+export PATH="$HOME/.opencode/bin:$PATH"
+
+# Machine-local shell customizations. Keep secrets and one-off overrides out of dotfiles.
+if [[ -f "$HOME/.zshrc.local" ]]; then
+  source "$HOME/.zshrc.local"
+fi
+
+# Ryvn CLI
+export PATH="$HOME/.ryvn/bin:$PATH"
